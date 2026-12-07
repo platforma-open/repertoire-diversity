@@ -10,7 +10,8 @@ const defaultGraphState = (): GraphMakerState => ({
   currentTab: null,
 });
 
-const defaultMetrics = (): MetricUI[] => [
+/** The metric set a block starts on, rather than an empty editor. */
+export const defaultMetrics = (): MetricUI[] => [
   {
     id: "observed",
     type: "observed",
@@ -68,14 +69,14 @@ export const blockDataModel = new DataModelBuilder({ kind })
     ...rest,
     subtitleLabel: defaultBlockLabel === "Select Abundance and Metrics" ? "" : defaultBlockLabel,
   }))
-  .init(({ params }) => ({
-    abundanceRef: params?.abundanceRef,
-    filterRef: params?.filterRef,
-    // A template may seed the metric rows; otherwise the block starts on the
-    // default set rather than an empty editor.
-    metrics: params?.metrics ?? defaultMetrics(),
-    customBlockLabel: params?.customBlockLabel ?? "",
-    // The abundance's label comes from the result pool, which `init` cannot reach; the UI
+  // The defaults only: the block declares `applyParams`, so a block created from params is
+  // `applyParams(defaults, params)` and `init` never sees them.
+  .init(() => ({
+    abundanceRef: undefined,
+    filterRef: undefined,
+    metrics: defaultMetrics(),
+    customBlockLabel: "",
+    // The abundance's label comes from the result pool, which the model cannot reach; the UI
     // keeps it in sync.
     subtitleLabel: "",
     tableState: createPlDataTableStateV2(),
