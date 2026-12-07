@@ -19,6 +19,7 @@ import { kind } from "@platforma-open/milaboratories.repertoire-diversity-2.kind
 import { convertMetricsUiToArgs } from "./converters";
 import { blockDataModel } from "./dataModel";
 import { defaultSubtitle } from "./label";
+import { applyParams, templateParams } from "./params";
 import type { BlockArgs } from "./types";
 
 export type * from "@milaboratories/helpers";
@@ -43,19 +44,9 @@ export const platforma = BlockModelV3.create({ dataModel: blockDataModel, kind }
     };
   })
 
-  // Inverse of the kind's init-params contract: the input, the metric rows and
-  // the subtitle -- the fields a user sets by hand. Unlike `args` above the
-  // rows are projected as STORED (`MetricUI[]`, ids and disclosure included),
-  // not stripped to `Metric[]`: this is the user's configuration, not the run's.
-  // `subtitleLabel` is the abundance's label as the source project's result
-  // pool shows it, and the table / graph states are view state; neither is
-  // configuration a template carries.
-  .templateParams((data) => ({
-    abundanceRef: data.abundanceRef,
-    filterRef: data.filterRef,
-    metrics: data.metrics,
-    customBlockLabel: data.customBlockLabel,
-  }))
+  .templateParams(templateParams)
+
+  .applyParams(applyParams)
 
   // Primary raw abundances, each with its subset columns (e.g. Repertoire Labeling labels) as filters.
   .output("abundanceOptions", (ctx): DatasetOption[] => {
