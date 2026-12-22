@@ -1,0 +1,26 @@
+test := import("@platforma-sdk/workflow-tengo:test")
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+units := import("@platforma-sdk/workflow-tengo:units")
+resources := import(":resources")
+
+TestDiversityRam := func() {
+	ram := resources.diversityRam()
+	ast := f.resolveAst(ram, { abundance: ["input.tsv"] }, ["input.tsv", "metrics.json"])
+	request := func(bytes, rows) {
+		return f.evaluateResource(ast, { size: func(files) {
+			test.isEqual(["input.tsv"], files)
+			return bytes
+		}, lineCount: func(files) {
+			test.isEqual(["input.tsv"], files)
+			return rows
+		} }, "ram")
+	}
+	test.isEqual(4 * units.GiB, request(0, 0))
+	test.isEqual(4 * units.GiB, request(300 * units.MiB, 1000000))
+	test.isEqual(11 * units.GiB, request(units.GiB, 10000000))
+	test.isEqual(81 * units.GiB, request(8 * units.GiB, 10000000))
+	// The same large sample needs headroom even when its identifiers are short.
+	test.isTrue(request(1400 * units.MiB, 30000000) >= 14 * units.GiB)
+	test.isEqual(units.GiB + 480 * 30000000, request(500 * units.MiB, 30000000))
+	test.isEqual(16 * units.GiB, f.fallbackOf(ram))
+}

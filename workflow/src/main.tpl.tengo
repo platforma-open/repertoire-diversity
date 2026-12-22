@@ -1,5 +1,6 @@
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 exec := import("@platforma-sdk/workflow-tengo:exec")
+resources := import(":resources")
 assets:= import("@platforma-sdk/workflow-tengo:assets")
 xsv := import("@platforma-sdk/workflow-tengo:pframes.xsv")
 ll := import("@platforma-sdk/workflow-tengo:ll")
@@ -148,10 +149,9 @@ wf.body(func(args) {
 
 	runDiversity := exec.builder().
 		software(diversitySw).
-		mem("16GiB").
-		cpu(1).
+		resources({ onCPU: { cpu: 1, ram: resources.diversityRam() } }).
 		writeFile("metrics.json", json.encode(args.metrics)).
-		addFile("input.tsv", tsv).
+		addFile("input.tsv", tsv, { tag: "abundance" }).
 		saveFile("result.tsv").
 		run()
 
