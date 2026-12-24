@@ -1,0 +1,52 @@
+exec := import("@platforma-sdk/workflow-tengo:exec")
+limits := import("@platforma-sdk/workflow-tengo:exec.limits")
+constants := import("@platforma-sdk/workflow-tengo:exec.constants")
+units := import("@platforma-sdk/workflow-tengo:units")
+pt := import("@platforma-sdk/workflow-tengo:pt")
+strings := import("@platforma-sdk/workflow-tengo:strings")
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+
+// A single large sample can require sorted copies of most of the TSV.
+// Short identifiers reduce file size but not the per-row working set.
+// Backends without size formulas retain the previous 16 GiB request.
+diversityRam := func() {
+	return f.size("abundance").times(10).atLeast(f.lineCount("abundance").times(480)).
+		plus(f.gib(1)).atLeast(f.gib(4)).staticFallback(f.gib(16))
+}
+
+diversity := func() {
+	cmd := exec.builder().resources({ onCPU: { cpu: 1, ram: diversityRam() } })
+	if limits.oomFallbacksSupported(constants.HEAVY_QUEUE) {
+		cmd.oomRetry()
+	}
+	return cmd
+}
+
+// Flat PTabler formulas keep the previous export and import sizes while
+// allowing retries. Explicit mem would disable them.
+exportTsv := func(abundance, subset) {
+	ram := 16 * units.GiB
+	wf := pt.workflow().cpu(1).memSlope(0).memIntercept(ram).memFloor(ram)
+	count := pt.p.column("count", abundance)
+	sample := pt.sc.axis(abundance.spec.axesSpec[0]).alias("sampleId")
+	element := abundance.spec.axesSpec[1]
+	if is_undefined(subset) {
+		// Keep the plain TSV builder's generated header and empty values.
+		wf.frame(pt.p.full(count)).
+			select(pt.sc.numeric().fillNull(""), pt.sc.string().fillNull("")).
+			select(sample, pt.sc.axis(element).alias(strings.substituteSpecialCharacters(element.name)), pt.col("count")).
+			save("result.tsv")
+	} else {
+		wf.frame(pt.p.inner(count, pt.p.column("subset", subset))).
+			select(sample, pt.sc.axis(element).alias("elementId"), pt.col("count")).
+			save("result.tsv")
+	}
+	return wf.run().getFile("result.tsv")
+}
+
+importOptions := func() {
+	ram := 32 * units.GiB
+	return { splitDataAndSpec: true, cpu: 1, memSlope: 0, memIntercept: ram, memFloor: ram }
+}
+
+export { diversityRam: diversityRam, diversity: diversity, exportTsv: exportTsv, importOptions: importOptions }

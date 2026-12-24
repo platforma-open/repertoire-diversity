@@ -50,7 +50,7 @@
       "support": "mailto:support@milaboratories.com",
       "description": "Calculates diversity metrics — richness estimators (Chao1, Efron-Thisted), evenness indices (Shannon-Wiener, Inverse Simpson), and dominance measures (D50, Gini) — to characterize clonotype or peptide library composition across samples.",
       "longDescription": "file:../docs/description.md",
-      "changelog": "file:./CHANGELOG.md",
+      "changelog": "file:CHANGELOG.md",
       "tags": [
         "airr",
         "downstream",
