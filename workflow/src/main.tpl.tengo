@@ -1,15 +1,12 @@
 wf := import("@platforma-sdk/workflow-tengo:workflow")
-exec := import("@platforma-sdk/workflow-tengo:exec")
 resources := import(":resources")
 assets:= import("@platforma-sdk/workflow-tengo:assets")
 xsv := import("@platforma-sdk/workflow-tengo:pframes.xsv")
-ll := import("@platforma-sdk/workflow-tengo:ll")
 pframes := import("@platforma-sdk/workflow-tengo:pframes")
 canonical := import("@platforma-sdk/workflow-tengo:canonical")
 pSpec := import("@platforma-sdk/workflow-tengo:pframes.spec")
 maps := import("@platforma-sdk/workflow-tengo:maps")
 json := import("json")
-text := import("text")
 
 diversitySw := assets.importSoftware("@platforma-open/milaboratories.repertoire-diversity-2.software:main")
 
@@ -127,29 +124,10 @@ wf.body(func(args) {
 		traceSpec = f.spec
 	}
 
-	table := undefined
-	if is_undefined(filterColumn) {
-		table = pframes.tsvFileBuilder()
-		table.setAxisHeader("pl7.app/sampleId", "sampleId")
-		table.add(columns.getColumn(args.abundanceRef), {header: "count"})
-	} else {
-		table = pframes.tableBuilder("tsv").setColumnJoin("left")
-		table.addPrimary("main", {
-			__isPrimaryRef: "v1",
-			column: columns.getColumn(args.abundanceRef),
-			filter: filterColumn
-		}, {header: "count"})
-		// The table builder heads axes by their label, which an element axis may lack
-		table.setAxisHeader("pl7.app/sampleId", "sampleId")
-		table.setAxisHeader(abundanceSpec.axesSpec[1].name, "elementId")
-	}
-	table.mem("16GiB")
-	table.cpu(1)
-	tsv := table.build()
+	tsv := resources.exportTsv(columns.getColumn(args.abundanceRef), filterColumn)
 
-	runDiversity := exec.builder().
+	runDiversity := resources.diversity().
 		software(diversitySw).
-		resources({ onCPU: { cpu: 1, ram: resources.diversityRam() } }).
 		writeFile("metrics.json", json.encode(args.metrics)).
 		addFile("input.tsv", tsv, { tag: "abundance" }).
 		saveFile("result.tsv").
@@ -159,7 +137,7 @@ wf.body(func(args) {
 		runDiversity.getFile("result.tsv"),
 		"tsv",
 		getSpecs(abundanceSpec, args.metrics, args.inputFilter),
-		{ splitDataAndSpec: true, cpu: 1, mem: "32GiB" }
+		resources.importOptions()
 	)
 
 	pf := pframes.pFrameBuilder()
